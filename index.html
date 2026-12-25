@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>открытка для наночки</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;overflow:hidden;}
+  body{
+    background:
+      radial-gradient(120% 80% at 50% -10%, rgba(95,72,50,.3), transparent 62%),
+      radial-gradient(100% 70% at 50% 115%, rgba(52,36,62,.22), transparent 60%),
+      #191510;
+    font-family:Georgia,'Times New Roman',serif;
+    color:#d8d2c6;
+    display:flex;flex-direction:column;align-items:center;
+    user-select:none;
+  }
+  body::after{
+    content:'';position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 50%, transparent 50%, rgba(0,0,0,.6) 100%);
+    z-index:50;
+  }
+  header{padding:14px 16px 2px;text-align:center;z-index:60;}
+  header h1{font-size:clamp(15px,3vw,22px);font-weight:normal;letter-spacing:.16em;color:#c9c1b2;}
+  header h1 i{color:#b9a44d;}
+  .stage{flex:1;width:100%;position:relative;overflow:hidden;perspective:1800px;z-index:10;}
+
+  /* ============ СВЁРНУТАЯ ОТКРЫТКА ============ */
+  .folded{
+    position:absolute;left:50%;top:50%;
+    width:78vmin;height:58vmin;
+    transform:translate(-50%,-50%) rotate(-1deg);
+    transform-style:preserve-3d;
+    cursor:pointer;
+    z-index:30;
+    transition:opacity 1.1s, filter 1.1s;
+  }
+  .folded.gone{opacity:0;filter:blur(10px) brightness(.6);pointer-events:none;}
+  .folded .cover,.folded .paper-back{
+    position:absolute;inset:0;
+    background:#0d0d0e;
+    box-shadow:0 22px 60px rgba(0,0,0,.85), 0 4px 14px rgba(0,0,0,.6);
+  }
+  .folded .cover{
+    background:#0d0d0e;
+    overflow:hidden;
+    transform:translateZ(1px);
+  }
+  .folded .cover img{
+    position:absolute;left:50%;top:50%;
+    width:100%;height:100%;object-fit:cover;
+    transform:translate(-50%,-50%);
+  }
+  .folded .cover .gloss{
+    position:absolute;inset:0;
+    background:linear-gradient(108deg, transparent 38%, rgba(255,255,255,.07) 48%, rgba(255,255,255,.02) 52%, transparent 62%);
+    pointer-events:none;
+  }
+  /* свёрнутая толщина — края бумаги */
+  .folded::before{
+    content:'';position:absolute;
+    left:1%;right:1%;bottom:-4px;height:10px;
+    background:#e9e3d6;
+    transform:rotateX(70deg);
+    transform-origin:top center;
+    border-radius:0 0 3px 3px;
+  }
+  .tap{
+    position:absolute;right:-13vmin;top:50%;
+    color:#8a8172;font-size:11px;letter-spacing:.28em;
+    animation:pulse 2.2s ease-in-out infinite;pointer-events:none;
+    writing-mode:vertical-rl;
+  }
+  .folded.gone .tap{display:none;}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:.95}}
+
+  /* створки при развороте */
+  .door{
+    position:absolute;top:0;height:100%;width:50%;
+    transform-style:preserve-3d;
+    transition:transform 1.6s cubic-bezier(.6,.05,.3,1);
+  }
+  .door .face{
+    position:absolute;inset:0;overflow:hidden;
+    backface-visibility:hidden;
+    background:#0d0d0e;
+    box-shadow:0 14px 40px rgba(0,0,0,.8);
+  }
+  .door .face img{position:absolute;height:100%;width:200%;max-width:none;top:0;}
+  .door-l .face img{left:0;}
+  .door-r .face img{left:-100%;}
+  .door-l{left:0;transform-origin:right center;z-index:3;}
+  .door-r{right:0;transform-origin:left center;z-index:3;}
+  .door-l .face.back,.door-r .face.back{
+    background:linear-gradient(-100deg, rgba(255,255,255,.04), transparent 35%), #121213;
+  }
+  .door-l .face.back::after,.door-r .face.back::after{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(80% 60% at 50% 45%, rgba(185,164,77,.06), transparent 70%);
+  }
+  .folded.open .door-l{transform:rotateY(-172deg);}
+  .folded.open .door-r{transform:rotateY(172deg);}
+  .folded .cover{transition:opacity .5s;}
+  .folded.open .cover{opacity:0;}
+
+  /* ============ РАЗВЁРНУТАЯ СЦЕНА ============ */
+  .unfolded{
+    position:absolute;left:50%;top:50%;
+    width:0;height:0;
+    transform-style:preserve-3d;
+    z-index:20;
+  }
+  /* внутренняя поверхность — сердце-фон, появляется из-под створок */
+  .inside{
+    position:absolute;left:50%;top:50%;
+    width:96vmin;height:78vmin;
+    transform:translate(-50%,-50%);
+    background:#0b0b0c;
+    box-shadow:0 25px 70px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04);
+    opacity:0;
+    transition:opacity 1.2s .7s;
+  }
+  .unfolded.show .inside{opacity:1;}
+  .inside img{width:100%;height:100%;object-fit:cover;filter:brightness(.5) blur(0px);}
+
+  .piece{
+    position:absolute;left:50%;top:50%;
+    background:#0b0b0c;
+    box-shadow:0 18px 45px rgba(0,0,0,.8), 0 3px 10px rgba(0,0,0,.6);
+    opacity:0;
+    transition:transform 1s cubic-bezier(.22,1,.36,1), opacity .8s, filter .55s;
+    cursor:pointer;
+    pointer-events:none;
+    will-change:transform;
+  }
+  .piece img{display:block;width:100%;height:100%;object-fit:cover;}
+  .piece.zoomed{z-index:120 !important;}
+  .piece.dim{filter:brightness(.3) blur(2px);}
+
+  .controls{padding:8px 16px 20px;display:flex;gap:12px;align-items:center;z-index:60;opacity:0;transition:opacity .8s;pointer-events:none;}
+  .controls.show{opacity:1;pointer-events:auto;}
+  .btn{
+    background:transparent;color:#c9c1b2;border:1px solid rgba(201,193,178,.3);
+    border-radius:999px;padding:8px 20px;font-family:inherit;font-size:13px;
+    letter-spacing:.1em;cursor:pointer;transition:all .25s;
+  }
+  .btn:hover{background:rgba(201,193,178,.08);border-color:rgba(201,193,178,.6);}
+  .hint{font-size:11px;color:#6f675d;}
+</style>
+</head>
+<body>
+<header><h1>открытка <i>для наночки</i> · 11-14</h1></header>
+
+<div class="stage" id="stage">
+
+  <!-- РАЗВЁРНУТАЯ СЦЕНА (под свёрнутой) -->
+  <div class="unfolded" id="unfolded">
+    <div class="inside"><img src="art/bg_hearts.png?v=3" alt=""></div>
+    <div class="piece" id="main_card"  data-name="main_card"><img src="art/main_card.png?v=3" alt=""></div>
+    <div class="piece" id="eye_yellow" data-name="eye_yellow"><img src="art/eye_yellow.png?v=3" alt=""></div>
+    <div class="piece" id="eye_purple" data-name="eye_purple"><img src="art/eye_purple.png?v=3" alt=""></div>
+    <div class="piece" id="center_duo" data-name="center_duo"><img src="art/center_duo.png?v=3" alt=""></div>
+  </div>
+
+  <!-- СВЁРНУТАЯ ОТКРЫТКА -->
+  <div class="folded" id="folded">
+    <div class="cover"><img src="art/cover_chibi.png?v=3" alt=""><div class="gloss"></div></div>
+    <div class="door door-l" id="doorL"></div>
+    <div class="door door-r" id="doorR"></div>
+    <div class="tap">нажми</div>
+  </div>
+
+</div>
+
+<div class="controls" id="controls">
+  <button class="btn" id="fold">свернуть ↺</button>
+  <button class="btn" id="scatter">разбросать ✦</button>
+  <span class="hint">клик по карточке — приблизить · ПКМ — скачать</span>
+</div>
+
+<script>
+const P = id => document.getElementById(id);
+const folded = P('folded');
+const controls = P('controls');
+const unfolded = P('unfolded');
+const ids = ['main_card','eye_yellow','eye_purple','center_duo'];
+
+/* --- заполнить створки половинами обложки --- */
+function buildDoors(){
+  [['doorL','0%','left:0;transform-origin:right center;'],
+   ['doorR','-50%','left:auto;right:0;transform-origin:left center;']].forEach(([id])=>{
+    const d=P(id);
+    for(const face of ['front','back']){
+      const f=document.createElement('div');
+      f.className='face '+face;
+      const im=document.createElement('img');
+      im.src='art/cover_chibi.png?v=3';
+      if(id==='doorL'){ im.style.left='0'; }
+      else{ im.style.left='-100%'; }
+      f.appendChild(im);
+      d.appendChild(f);
+    }
+  });
+}
+
+/* --- раскладки финальной сцены --- */
+const layouts = {
+  video: {
+    main_card:  {tf:'translate(-50%,-50%) translate(0,-27vmin) rotate(0deg)',    w:'62vmin', z:2, d:0},
+    eye_yellow: {tf:'translate(-50%,-50%) translate(-38vmin,-2vmin) rotate(-7deg)', w:'36vmin', z:4, d:1},
+    eye_purple: {tf:'translate(-50%,-50%) translate(38vmin,-3vmin) rotate(6deg)',  w:'32vmin', z:4, d:2},
+    center_duo: {tf:'translate(-50%,-50%) translate(0,10vmin) rotate(1deg)',        w:'27vmin', z:5, d:3},
+  },
+  scatter: {
+    main_card:  {tf:'translate(-50%,-50%) translate(-28vmin,-24vmin) rotate(-7deg)', w:'54vmin', z:4, d:0},
+    eye_yellow: {tf:'translate(-50%,-50%) translate(24vmin,-28vmin) rotate(6deg)',   w:'32vmin', z:5, d:1},
+    eye_purple: {tf:'translate(-50%,-50%) translate(32vmin,14vmin) rotate(-5deg)',   w:'30vmin', z:5, d:2},
+    center_duo: {tf:'translate(-50%,-50%) translate(-4vmin,6vmin) rotate(2deg)',     w:'25vmin', z:6, d:3},
+  }
+};
+
+function hidePieces(){
+  ids.forEach(id=>{
+    const el=P(id);
+    el.style.transition='none';
+    el.style.width='30vmin';
+    el.style.aspectRatio='1';
+    el.style.transform='translate(-50%,-50%) scale(.05)';
+    el.style.opacity='0';
+    el.style.zIndex=30;
+    el.style.pointerEvents='none';
+  });
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ids.forEach(id=>{P(id).style.transition='';});
+  }));
+}
+
+function showLayout(name){
+  const L=layouts[name];
+  ids.forEach(id=>{
+    const el=P(id), s=L[id];
+    el.style.transitionDelay=(s.d*0.2)+'s';
+    el.style.width=s.w;
+    el.style.aspectRatio=el.querySelector('img').naturalWidth+' / '+el.querySelector('img').naturalHeight;
+    el.style.transform=s.tf;
+    el.style.opacity='1';
+    el.style.zIndex=s.z;
+    el.style.pointerEvents='auto';
+  });
+}
+
+/* --- сценарий --- */
+let opened=false, zoomed=null;
+
+function foldBack(){
+  opened=false; zoomed=null;
+  controls.classList.remove('show');
+  hidePieces();
+  unfolded.classList.remove('show');
+  folded.classList.remove('gone','open');
+}
+
+folded.addEventListener('click',()=>{
+  if(opened) return;
+  opened=true;
+  folded.classList.add('open');                     // створки раскрываются
+  setTimeout(()=>{                                    // сцена появляется внутри
+    unfolded.classList.add('show');
+    showLayout('video');
+  }, 900);
+  setTimeout(()=>{ folded.classList.add('gone'); controls.classList.add('show'); }, 2100);
+});
+
+P('fold').onclick=e=>{e.stopPropagation();foldBack();};
+P('scatter').onclick=e=>{e.stopPropagation();showLayout('scatter');};
+
+/* --- зум/скачивание --- */
+const pieces=[...document.querySelectorAll('.piece')];
+pieces.forEach(p=>{
+  p.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!opened) return;
+    if(zoomed===p){unzoom();return;}
+    unzoom();
+    zoomed=p;
+    p.classList.add('zoomed');
+    p.style.transform='translate(-50%,-50%) scale(2.3) rotate(0deg)';
+    pieces.forEach(o=>{if(o!==p)o.classList.add('dim');});
+  });
+  p.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    const a=document.createElement('a');
+    a.download=p.dataset.name+'.png';
+    a.href=p.querySelector('img').src;
+    a.click();
+  });
+});
+function unzoom(){
+  if(!zoomed)return;
+  zoomed.classList.remove('zoomed');
+  pieces.forEach(o=>o.classList.remove('dim'));
+  zoomed=null;
+  showLayout('video');
+}
+P('stage').addEventListener('click',()=>{if(zoomed)unzoom();});
+
+buildDoors();
+hidePieces();
+</script>
+</body>
+</html>
